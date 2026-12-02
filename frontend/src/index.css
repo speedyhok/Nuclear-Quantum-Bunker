@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #080a08;
+    color: #f1f5f9;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+}
+
+.warzone-backdrop {
+  background-color: #080a08;
+}
+
+.tactical-panel {
+  background: linear-gradient(180deg, rgba(12, 14, 11, 0.48) 0%, rgba(9, 11, 9, 0.60) 100%);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(231, 229, 228, 0.16);
+  box-shadow: 0 16px 44px -18px rgba(0, 0, 0, 0.72);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #080a08;
+}
+::-webkit-scrollbar-thumb {
+  background: #272d24;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3d4638;
+}
