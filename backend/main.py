@@ -287,6 +287,11 @@ def _run_submission_worker(
                 entry["error"] = err.detail
 
 
+@app.get("/")
+def root_info() -> Dict[str, str]:
+    return {"service": "Quantum Computer in Warzone API", "health": "/api/health"}
+
+
 @app.get("/api/health")
 def health_check() -> Dict[str, str]:
     return {"status": "ok"}

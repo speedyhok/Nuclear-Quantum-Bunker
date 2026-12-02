@@ -28,7 +28,7 @@ import {
   solveClassical,
   solveQuantumDemo,
 } from './utils/gameLogic';
-import { cancelIbmJob, pollIbmJobStatus, submitIbmJob } from './services/ibmApi';
+import { cancelIbmJob, checkBackendHealth, pollIbmJobStatus, submitIbmJob } from './services/ibmApi';
 import { StoryBriefing } from './components/StoryBriefing';
 import { BunkerRingArena } from './components/BunkerRingArena';
 import { ByokDrawer } from './components/ByokDrawer';
@@ -254,6 +254,11 @@ export function App() {
   );
 
   useEffect(() => {
+    // Wake Render free-tier backend silently while the user reads the briefing
+    void checkBackendHealth();
+  }, []);
+
+  useEffect(() => {
     if (!demoMenuOpen) return;
     const onOutsideClick = (e: MouseEvent) => {
       if (demoDropdownRef.current && !demoDropdownRef.current.contains(e.target as Node)) {
@@ -321,10 +326,12 @@ export function App() {
     }
 
     let cancelled = false;
+    let consecutiveErrors = 0;
     const interval = setInterval(async () => {
       try {
         const statusRes = await pollIbmJobStatus(jobId);
         if (cancelled) return;
+        consecutiveErrors = 0;
 
         const upper = statusRes.status.toUpperCase();
         if (
@@ -401,11 +408,14 @@ export function App() {
         }
       } catch (err) {
         if (!cancelled) {
-          setByokState((prev) => ({
-            ...prev,
-            step: 'error',
-            error: err instanceof Error ? err.message : 'Lost connection while polling IBM status.',
-          }));
+          consecutiveErrors += 1;
+          if (consecutiveErrors >= 3) {
+            setByokState((prev) => ({
+              ...prev,
+              step: 'error',
+              error: err instanceof Error ? err.message : 'Lost connection while polling IBM status.',
+            }));
+          }
         }
       }
     }, 2500);

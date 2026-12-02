@@ -1,7 +1,14 @@
 import type { ShotDeck } from '../types/game';
 import { parseShotDeck } from '../utils/gameLogic';
 
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') || 'http://localhost:8000';
+const rawApiUrl = (import.meta.env.VITE_API_URL as string | undefined)
+  ?.trim()
+  .replace(/\/+$/, '');
+const API_BASE = rawApiUrl
+  ? /^https?:\/\//i.test(rawApiUrl)
+    ? rawApiUrl
+    : `https://${rawApiUrl}`
+  : 'http://localhost:8000';
 
 export interface SubmitIbmPayload {
   api_key: string;

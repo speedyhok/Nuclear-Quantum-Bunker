@@ -9,20 +9,47 @@ An interactive full-stack web application demonstrating a real 10-qubit quantum 
 ```text
 .
 ├── backend/
+│   ├── .python-version        # Pinned Python 3.12.7 for Render prebuilt Qiskit wheels
 │   ├── main.py                # FastAPI server + Qiskit IBM Runtime BYOK endpoints
 │   ├── run_ibm_batch.py       # Standalone batch runner (local simulator or real IBM QPU)
 │   └── requirements.txt
 ├── frontend/
-│   ├── public/
-│   │   └── ibm_ghz_shots.json # Sample 10-qubit GHZ shot deck generated via Qiskit
+│   ├── public/images/         # Warzone battlefield stage artwork
 │   ├── src/
-│   │   ├── components/        # Briefing, BunkerRingArena, MissileSiloSvg, ByokDrawer, AnalyticsStrip, PhysicsModal
+│   │   ├── components/        # StoryBriefing, BunkerRingArena, MissileSiloSvg, ByokDrawer, AnalyticsStrip, PhysicsModal
 │   │   ├── services/          # FastAPI client (ibmApi.ts)
 │   │   ├── types/             # TypeScript domain models
-│   │   └── utils/             # Exact uniform sampling, optimal 53.125% classical solver, GHZ modes
+│   │   └── utils/             # Exact uniform sampling, optimal 53.125% classical solver, GHZ demo
 │   └── package.json
+├── render.yaml                # Render Blueprint (Backend Web Service + Frontend Static Site)
 └── README.md
 ```
+
+---
+
+## Deploying Live on Render
+
+### Option A — Blueprint (`render.yaml`)
+1. Push this repo to GitHub.
+2. In Render, click **New + → Blueprint** and select your repository.
+3. Render automatically reads `render.yaml` and deploys:
+   - **`quantum-warzone-api`** (Python Web Service, root `backend`)
+   - **`quantum-warzone-web`** (Static Site, root `frontend`, automatically wired to the backend via `VITE_API_URL`)
+
+### Option B — Manual 2-Service Setup on Render
+1. **Backend (Web Service):**
+   - **Root Directory:** `backend`
+   - **Runtime:** Python 3 (`PYTHON_VERSION=3.12.7`)
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT` *(keep single worker so in-memory `ACTIVE_JOBS` stays consistent across polls)*
+   - **Health Check Path:** `/api/health`
+   - **Env Vars:** `CORS_ORIGINS=*` (or your Render frontend URL, e.g. `https://quantum-warzone-web.onrender.com`)
+2. **Frontend (Static Site):**
+   - **Root Directory:** `frontend`
+   - **Build Command:** `npm install && npm run build`
+   - **Publish Directory:** `dist`
+   - **Env Vars:** `VITE_API_URL=https://<your-backend-service>.onrender.com`
+   - **Rewrite Rule:** `/*` → `/index.html`
 
 ---
 
@@ -42,15 +69,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-Verify backend health:
-```bash
-curl http://localhost:8000/api/health
-# {"status":"ok"}
-```
-
 ### 2. Start the Frontend (React + Vite)
-
-In a separate terminal:
 
 ```bash
 cd frontend
@@ -61,26 +80,13 @@ $env:VITE_API_URL="http://localhost:8000"; npm run dev
 # VITE_API_URL=http://localhost:8000 npm run dev
 ```
 
-Then open **http://localhost:5173** in your browser.
-
----
-
-## Standalone Qiskit Batch Script (`run_ibm_batch.py`)
-
-To verify the ideal 100.00% quantum win rate locally using Qiskit's `StatevectorSampler` and generate `backend/ibm_ghz_shots.json`:
-
-```bash
-cd backend
-python run_ibm_batch.py
-```
-
-To execute 40 patterns × 128 shots = 5,120 real shots on an operational 10+ qubit IBM Quantum processor, set `RUN_ON_REAL_IBM = True` at the top of `backend/run_ibm_batch.py` (with your IBM Quantum credentials configured or `IBM_QUANTUM_TOKEN` set) and run `python run_ibm_batch.py`.
+Open **http://localhost:5173** in your browser.
 
 ---
 
 ## Security & Privacy (BYOK Mode)
 
 When using **Live IBM Key (BYOK)** in the UI:
-- Your IBM Cloud API key is sent to `/api/ibm/submit` strictly in memory for that single request lifecycle.
+- Your IBM Cloud API key is sent to `/api/ibm/submit` strictly in memory for that single submission thread and cleared immediately after `QiskitRuntimeService` initializes.
 - API keys are **never** stored, cached to disk, or logged.
 - Only non-sensitive job metadata and the IBM Runtime job handle are kept temporarily in memory until job completion, cancellation, or 2-hour expiration.
