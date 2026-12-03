@@ -1,6 +1,37 @@
 # Quantum Computer in Warzone
 
-An interactive full-stack web application demonstrating a real 10-qubit quantum advantage experiment (**the 10-Player GHZ Parity Game**) through choreographed animations, live telemetry, and IBM Quantum Runtime integration.
+An interactive split-screen web application that pits the **optimal classical strategy (53.1% mathematical ceiling)** against a **real 10-qubit IBM Quantum processor (~84% on IBM Heron)** on the **10-Player GHZ Parity Game** (*"The Upside-Down Missile"*).
+
+Instead of static physics charts, the app turns a strict quantum nonlocality proof into a choreographed battlefield simulation—playable immediately in demo mode, via uploaded IBM QPU shot logs, or live on actual IBM Quantum hardware using your own IBM Cloud API key.
+
+---
+
+## How the Experiment Works
+
+Ten isolated underground bunkers control one central interceptor missile that starts pointing straight **UP (`0°`)**. Once a round starts, all communication between bunkers is cut off.
+
+1. **Enemy Cyber-Attack (`+90°` per hit):** Enemy hackers strike an even number of bunkers (`0, 2, 4, 6, 8, or 10`). Each hit twists the missile by one quarter-turn (`+90°`)—leaving it pointing **UP** after `0, 4, or 8` hits, and **DOWN (`180°`)** after `2, 6, or 10` hits.
+2. **Isolated Bunker Response (`+180°` flip):** Each officer only sees whether *their own* bunker was hit and chooses to **HOLD (`0°`)** or **FLIP (`180°`)**.
+3. **Outcome:** If the final angle lands **UP (`0° mod 360`)**, the missile launches cleanly; if it lands **DOWN (`180°`)**, it crashes in the silo.
+
+| Solver | Strategy | Win Rate | Why |
+| :--- | :--- | :---: | :--- |
+| **Classical Computer** | Best local pre-agreed playbook (no radio communication) | **53.125%** (`272/512`) | Hard mathematical ceiling—local linear rules cannot track global pair parity across 10 isolated nodes. |
+| **Ideal Quantum Circuit** | 10-qubit GHZ entangled state + `S` gate (`90°` phase twist) + `H` interference | **100.0%** | Shared entanglement accumulates `90°` twists globally without any signal passing between bunkers. |
+| **Real IBM Quantum QPU** | 10-qubit center-out GHZ circuit on IBM Heron hardware | **~84.4%** | Clears the 53.1% classical wall by over 30 percentage points; occasional misses reflect real cryogenic gate/readout noise. |
+
+---
+
+## Features
+
+- **3-Step Interactive Briefing:** Lets first-time visitors manually trigger paired enemy attacks and see why isolated classical bunkers hit a wall.
+- **Synchronized Split-Screen Arena:** Runs identical enemy attack masks against both the optimal classical solver and the quantum solver in single-round animated mode or 50-mission batch mode.
+- **Four Quantum Execution Modes:**
+  - **Verified Demo (`~84%`):** Instant 60 FPS playback modeled on real IBM Heron hardware statistics.
+  - **Live IBM Key (BYOK):** Enter your IBM Cloud API key to transpile and run a live 10-qubit batch job on the least-busy IBM QPU with real-time queue telemetry.
+  - **Upload Real JSON:** Replay and verify raw bitstrings exported from `run_ibm_batch.py`.
+  - **Entanglement OFF (`~50%`):** Strips entangling `CNOT` gates to demonstrate that entanglement—not classical randomness—drives the advantage.
+- **Physics & IBM Proof Receipt Drawer:** Displays the 10-qubit center-out GHZ circuit schematic, backend metadata, physical qubit chain, and Job ID.
 
 ---
 
@@ -19,37 +50,11 @@ An interactive full-stack web application demonstrating a real 10-qubit quantum 
 │   │   ├── components/        # StoryBriefing, BunkerRingArena, MissileSiloSvg, ByokDrawer, AnalyticsStrip, PhysicsModal
 │   │   ├── services/          # FastAPI client (ibmApi.ts)
 │   │   ├── types/             # TypeScript domain models
-│   │   └── utils/             # Exact uniform sampling, optimal 53.125% classical solver, GHZ demo
+│   │   └── utils/             # Uniform even-weight sampling, 53.125% classical solver, GHZ demo logic
 │   └── package.json
 ├── render.yaml                # Render Blueprint (Backend Web Service + Frontend Static Site)
 └── README.md
 ```
-
----
-
-## Deploying Live on Render
-
-### Option A — Blueprint (`render.yaml`)
-1. Push this repo to GitHub.
-2. In Render, click **New + → Blueprint** and select your repository.
-3. Render automatically reads `render.yaml` and deploys:
-   - **`quantum-warzone-api`** (Python Web Service, root `backend`)
-   - **`quantum-warzone-web`** (Static Site, root `frontend`, automatically wired to the backend via `VITE_API_URL`)
-
-### Option B — Manual 2-Service Setup on Render
-1. **Backend (Web Service):**
-   - **Root Directory:** `backend`
-   - **Runtime:** Python 3 (`PYTHON_VERSION=3.12.7`)
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT` *(keep single worker so in-memory `ACTIVE_JOBS` stays consistent across polls)*
-   - **Health Check Path:** `/api/health`
-   - **Env Vars:** `CORS_ORIGINS=*` (or your Render frontend URL, e.g. `https://quantum-warzone-web.onrender.com`)
-2. **Frontend (Static Site):**
-   - **Root Directory:** `frontend`
-   - **Build Command:** `npm install && npm run build`
-   - **Publish Directory:** `dist`
-   - **Env Vars:** `VITE_API_URL=https://<your-backend-service>.onrender.com`
-   - **Rewrite Rule:** `/*` → `/index.html`
 
 ---
 
@@ -82,11 +87,22 @@ $env:VITE_API_URL="http://localhost:8000"; npm run dev
 
 Open **http://localhost:5173** in your browser.
 
+### 3. Optional: Generate a Standalone IBM QPU Shot Deck
+
+To run a one-time batch job and export a reusable `ibm_ghz_shots.json` file for the **Upload Real JSON** mode:
+
+```bash
+cd backend
+# Set RUN_ON_REAL_IBM = True inside run_ibm_batch.py (or keep False for local StatevectorSampler verification)
+python run_ibm_batch.py
+```
+
 ---
+
 
 ## Security & Privacy (BYOK Mode)
 
 When using **Live IBM Key (BYOK)** in the UI:
-- Your IBM Cloud API key is sent to `/api/ibm/submit` strictly in memory for that single submission thread and cleared immediately after `QiskitRuntimeService` initializes.
+- Your IBM Cloud API key is sent to `/api/ibm/submit` strictly in memory for that single submission request and cleared immediately after `QiskitRuntimeService` initializes.
 - API keys are **never** stored, cached to disk, or logged.
 - Only non-sensitive job metadata and the IBM Runtime job handle are kept temporarily in memory until job completion, cancellation, or 2-hour expiration.
